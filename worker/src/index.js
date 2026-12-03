@@ -1566,6 +1566,36 @@ async function geminiCall(env, model, system, prompt, words, timeoutMs = 50000) 
   return beats;
 }
 
+// Voice trial (CEO only): speaks one short line through ElevenLabs so we can hear a voice and see what it costs.
+// The key lives only in the Worker secret ELEVENLABS_API_KEY and never reaches the browser.
+async function voiceTest(request, env) {
+  const user = await getUser(request, env, true);
+  if (!user.isAdmin) throw new HttpError(403, 'Only the CEO can use the voice test.');
+  if (!env.ELEVENLABS_API_KEY) throw new HttpError(503, 'The ElevenLabs key is not set on the Worker yet (secret ELEVENLABS_API_KEY).');
+  const raw = await readJson(request, 4 * 1024);
+  const voiceId = String(raw.voiceId || '').trim();
+  if (!/^[A-Za-z0-9]{10,40}$/.test(voiceId)) throw new HttpError(400, 'Pick a voice (its id looks like 21m00Tcm4TlvDq8ikWAM).');
+  const text = String(raw.text || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  if (!text) throw new HttpError(400, 'Type a line to speak.');
+  let res;
+  try {
+    res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_64`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'xi-api-key': env.ELEVENLABS_API_KEY, Accept: 'audio/mpeg' },
+      body: JSON.stringify({ text, model_id: 'eleven_flash_v2_5' })
+    });
+  } catch (e) { throw new HttpError(502, 'Could not reach ElevenLabs from the Worker.'); }
+  if (!res.ok) {
+    let detail = '';
+    try { detail = (await res.text()).slice(0, 300); } catch (e) {}
+    throw new HttpError(502, `ElevenLabs answered ${res.status}: ${detail || res.statusText}`);
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return json({ audio: btoa(bin), mime: 'audio/mpeg', chars: text.length, model: 'eleven_flash_v2_5', charge: res.headers.get('character-cost') || null, bytes: bytes.length });
+}
+
 async function aiDraft(request, env) {
   const user = await getUser(request, env, true);
   if (!user.isAdmin) throw new HttpError(403, 'Only the CEO can use the AI writer.');
@@ -1794,6 +1824,7 @@ async function route(request, env) {
   if (m === 'GET' && path === '/api/me') return json({ user: publicUser(await getUser(request, env, true)) });
 
   if (m === 'POST' && path === '/api/ai/draft') return aiDraft(request, env);
+  if (m === 'POST' && path === '/api/voice/test') return voiceTest(request, env);
   const bm = path.match(/^\/api\/submissions(?:\/([A-Za-z0-9_-]{1,64}))?$/);
   if (bm) return submissionRoutes(request, env, bm[1]);
   if (m === 'GET' && path === '/api/portraits') return portraitList(request, env);

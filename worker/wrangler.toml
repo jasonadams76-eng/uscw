@@ -27,3 +27,4 @@ crons = ["17 5 * * *"]
 
 # Secrets (set with `npx wrangler secret put NAME`, never commit them):
 #   BREVO_API_KEY
+#   ELEVENLABS_API_KEY  (voice trial: CEO Office > Voice test)

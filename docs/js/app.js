@@ -1340,11 +1340,40 @@ function pageWatch(id){
 }
 
 /* ----- CEO office ----- */
+function pageVoiceTest(){
+  if(!S.isCEO) return h('div',{class:'empty'},'The voice test is for the CEO only.');
+  const VOICES=[
+    ['Adam (deep, stock)','pNInz6obpgDQGcFmaJgB'],['Josh (deep, young)','TxGEqnHWrfWFTfGW9XjX'],['Antoni (smooth)','ErXwobaYiN019PkySvjV'],
+    ['Arnold (gravelly)','VR6AewLTigWG4xSOukaG'],['Sam (raspy)','yoZ06aMxZJJ28mfd3POQ'],['Rachel (calm woman)','21m00Tcm4TlvDq8ikWAM'],
+    ['Bella (soft woman)','EXAVITQu4vr4xnSDxMaL'],['Domi (strong woman)','AZnzlk1XvdvUeBnXmlld'],['Elli (young woman)','MF3mGyEYCl7XYWbV9V6O'],
+    ['Library: Cory (southern radio)','0a3rU6OS52qFMvnAmGct'],['Library: LaGanzie (warm radio)','Vmzy5SXaFAizi5ylsndL'],['Library: Kate (professional woman)','Gr7yzR5veVdzPGl3jUYI']
+  ];
+  const sel=h('select',{},VOICES.map(([n,id])=>h('option',{value:id},n)));
+  const custom=h('input',{type:'text',placeholder:'or paste another voice id',style:'width:100%'});
+  const txt=h('textarea',{rows:'3',maxlength:'220',style:'width:100%'});
+  txt.value='Ladies and gentlemen, introducing first, from Tulsa, Oklahoma, weighing two hundred fifty pounds, Sweardog McCracken!';
+  const out=h('div',{style:'margin-top:12px;color:var(--muted)'});
+  const btn=h('button',{class:'btn',onclick:async()=>{
+    btn.disabled=true; out.textContent='Asking ElevenLabs…';
+    try{
+      const r=await api('POST','/voice/test',{voiceId:(custom.value.trim()||sel.value),text:txt.value});
+      const a=new Audio('data:'+r.mime+';base64,'+r.audio); a.play().catch(()=>{});
+      out.textContent='Played. '+r.chars+' characters, model '+r.model+(r.charge?', charge header '+r.charge:'')+', '+Math.round(r.bytes/1024)+' KB. Check your credits on the ElevenLabs usage page.';
+    }catch(e){ out.textContent=e.message; }
+    btn.disabled=false;
+  }},'Speak');
+  return h('div',{},
+    h('div',{class:'sect-h'},h('h2',{},'Voice test'),h('div',{class:'sp'}),h('a',{class:'btn alt',href:'#ceo'},'Back')),
+    h('div',{class:'card',style:'padding:16px;max-width:640px'},
+      h('p',{style:'margin-top:0;color:var(--muted)'},'Speaks one short line through ElevenLabs (up to 220 characters). Each press spends credits from the free plan. Do not type real names or personal information.'),
+      h('label',{},'Voice'),sel,h('div',{style:'margin:6px 0'},custom),
+      h('label',{},'Line'),txt,h('div',{style:'margin-top:10px'},btn),out));
+}
 function pageCEO(){
   if(!S.isCEO) return h('div',{class:'empty'},'The CEO Office is for the CEO only.');
   const wrap=h('div',{});
   const evs=Object.entries(S.events).map(([id,e])=>({id,...e})).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  wrap.append(h('div',{class:'sect-h'},h('h2',{},'CEO’s Office'),h('div',{class:'sp'}),h('a',{class:'btn',href:'#ceo-new-event'},'+ New Event')));
+  wrap.append(h('div',{class:'sect-h'},h('h2',{},'CEO’s Office'),h('div',{class:'sp'}),h('a',{class:'btn alt',href:'#voicetest'},'Voice test'),' ',h('a',{class:'btn',href:'#ceo-new-event'},'+ New Event')));
   wrap.append(h('div',{class:'cond',style:'color:var(--muted);margin:-6px 0 14px'},'Owner & CEO: Jason Adams'));
   if(!evs.length) wrap.append(h('div',{class:'empty'},'No events yet. Create your first Monday Night Mayhem.'));
   else wrap.append(h('div',{class:'card'},h('table',{class:'table'},
@@ -2071,6 +2100,7 @@ function render(keep){
     case 'reset': el=pageReset(r.id); break;
     case 'verify': el=pageVerify(r.id); break;
     case 'ceo': el=pageCEO(); break;
+    case 'voicetest': el=pageVoiceTest(); break;
     case 'hub': el=pageHub(); break;
     case 'ceo-new-event': el=pageEditEvent(null); break;
     case 'ceo-edit': el=pageEditEvent(r.id); break;
