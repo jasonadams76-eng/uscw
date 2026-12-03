@@ -269,7 +269,7 @@ function niceDate(iso,dow){
 }
 function storyOf(id){ const s=(S.story&&S.story[id])||{}; return {results:s.results||[],feuds:s.feuds||[],notes:s.notes||[],level:s.level||''}; }
 const LEVEL_OPTS=[['','Not set'],['jobber','Jobber'],['lower','Lower Card'],['mid','Mid Card'],['star','Superstar']];
-const LEVEL_HINT={jobber:'Fodder for the roster. The announcers have a low opinion of him.',lower:'Trying to prove himself or cannot get over the hump. The announcers are unsure of him.',mid:'A respected competitor and a contender for the U.S. or Tag titles.',star:'Cream of the crop, over with the fans. The announcers heap on the praise.','':'No special treatment from the announcers.'};
+const LEVEL_HINT={jobber:'Fodder for the roster. The announcers have a low opinion of him.',lower:'Trying to prove himself or cannot get over the hump. The announcers are unsure of him.',mid:'A respected competitor and a contender for the U.S. or Tag titles.',star:'Cream of the crop, over with the fans. The announcers heap on the praise if the wrestler matches their ideology. Mike Johnson heaps praise on Faces. Earl Backwater heaps praise on Heels. They both speak fairly highly of a Superstar listed as a Tweener.','':'No special treatment from the announcers.'};
 // Recorded results (automatic, from published shows) plus any older hand-entered ones, newest first.
 function recentResults(wid,cut,exceptEvent){
   const auto=((S.history)||[]).filter(r=>r.w===wid&&(!cut||!r.date||r.date<=cut)&&(!exceptEvent||r.event!==exceptEvent))
